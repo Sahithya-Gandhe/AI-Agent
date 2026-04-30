@@ -6,6 +6,7 @@ function getSession(callSid) {
       serviceType: null,
       appointmentDate: null,
       appointmentTime: null,
+      customerName: null,
     });
   }
   return sessions.get(callSid);

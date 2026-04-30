@@ -18,11 +18,11 @@ async function respondWithVoice(res, text, shouldHangup = false) {
 
 function normalizeTime(timeString) {
   if (!timeString) return null;
-  return String(timeString).slice(0, 8);
+  return String(timeString).trim().toUpperCase().replace(/\s+/g, " ");
 }
 
 function formatTimesForTelugu(options) {
-  return options.map((slot) => normalizeTime(slot.appointment_time)).filter(Boolean).join(" లేదా ");
+  return options.map((slot) => normalizeTime(slot.slot_time)).filter(Boolean).join(" లేదా ");
 }
 
 router.post("/incoming-call", (_req, res) => {
@@ -46,20 +46,22 @@ router.post("/process-speech", async (req, res) => {
     session.serviceType = fields.service_type;
     session.appointmentDate = fields.appointment_date;
     session.appointmentTime = normalizeTime(fields.appointment_time);
+    session.customerName = fields.customer_name || session.customerName;
 
     // Backend controls the dialogue state and booking logic.
     if (!session.serviceType) {
-      return respondWithVoice(res, "దయచేసి మీకు కావలసిన సేవ పేరు చెప్పండి.");
+      return respondWithVoice(res, "మీకు ఏ సేవ కావాలి?");
     }
     if (!session.appointmentDate) {
-      return respondWithVoice(res, "ఏ తేదీకి అపాయింట్‌మెంట్ కావాలి?");
+      return respondWithVoice(res, "మీకు ఏ తేదీ కావాలి?");
     }
     if (!session.appointmentTime) {
-      return respondWithVoice(res, "ఏ సమయానికి అపాయింట్‌మెంట్ కావాలి?");
+      return respondWithVoice(res, "మీకు ఏ సమయం కావాలి?");
     }
 
     const booking = await bookExactSlot({
-      callerNumber,
+      customerName: session.customerName,
+      customerPhone: callerNumber,
       serviceType: session.serviceType,
       appointmentDate: session.appointmentDate,
       appointmentTime: session.appointmentTime,
@@ -67,15 +69,15 @@ router.post("/process-speech", async (req, res) => {
 
     if (booking.booked) {
       clearSession(callSid);
-      return respondWithVoice(res, "మీ అపాయింట్‌మెంట్ కన్ఫర్మ్ అయింది. ధన్యవాదాలు.", true);
+      return respondWithVoice(res, "మీ అపాయింట్మెంట్ బుక్ అయింది.", true);
     }
 
-    const alternatives = await getNextAvailableSlots(session.appointmentDate, session.serviceType, 2);
-    let message = "క్షమించండి, ఆ సమయం అందుబాటులో లేదు. మరొక సమయం చెప్పండి.";
+    const alternatives = await getNextAvailableSlots(session.appointmentDate, 3);
+    let message = "ఈ సమయం అందుబాటులో లేదు. ఇతర సమయం చెప్పండి.";
 
     if (alternatives.length > 0) {
       const slots = formatTimesForTelugu(alternatives);
-      message = `క్షమించండి, ఆ సమయం అందుబాటులో లేదు. ${slots} ఖాళీ ఉంది. ఏది బుక్ చేయమంటారు?`;
+      message = `ఈ సమయం అందుబాటులో లేదు. ఇతర సమయాలు ఇవి: ${slots}`;
     }
 
     session.appointmentTime = null;

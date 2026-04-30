@@ -1,14 +1,26 @@
 const OpenAI = require("openai");
 
 const SYSTEM_PROMPT = `
-You extract appointment fields from Telugu user speech.
+You are an AI assistant that extracts structured data from Telugu speech.
+
+Extract the following fields:
+- service_type
+- appointment_date (YYYY-MM-DD)
+- appointment_time (e.g., 10:00 AM)
+- customer_name (if mentioned)
+
+Return ONLY JSON with these keys:
+{
+  "service_type": "",
+  "appointment_date": "",
+  "appointment_time": "",
+  "customer_name": ""
+}
+
 Rules:
-- Return strict JSON only with keys:
-  service_type, appointment_date, appointment_time
-- service_type must use snake_case (example: blood_test)
-- appointment_date must be YYYY-MM-DD
-- appointment_time must be HH:mm:ss
-- If field not found, set it to null
+- Do NOT add explanation
+- If a field is missing, return null
+- Understand Telugu naturally
 `;
 
 async function extractAppointmentFields({ userText, session }) {
@@ -17,6 +29,7 @@ async function extractAppointmentFields({ userText, session }) {
       service_type: session.serviceType,
       appointment_date: session.appointmentDate,
       appointment_time: session.appointmentTime,
+      customer_name: session.customerName,
     };
   }
 
@@ -44,6 +57,7 @@ async function extractAppointmentFields({ userText, session }) {
     service_type: parsed.service_type || session.serviceType || null,
     appointment_date: parsed.appointment_date || session.appointmentDate || null,
     appointment_time: parsed.appointment_time || session.appointmentTime || null,
+    customer_name: parsed.customer_name || session.customerName || null,
   };
 }
 

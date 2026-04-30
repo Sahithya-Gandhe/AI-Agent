@@ -4,6 +4,8 @@ node_modules/
 !.env.example
 
 public/audio/
+test.mp3
+keys/
 
 *.log
 npm-debug.log*
